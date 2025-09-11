@@ -1,96 +1,71 @@
-# FormatKyselyQuery-UI
+# vscode-kysely-preview README
 
-FormatKyselyQuery-UI is a React-based frontend application designed to format SQL queries from Kysely’s `query.compile()` output. The application allows you to paste a JSON representation of a Kysely query, and it returns the fully formatted and parameterized SQL query with syntax highlighting.
-
-![Screenshot](./screen.png)
+This is the README for your extension "vscode-kysely-preview". After writing up a brief description, we recommend including the following sections.
 
 ## Features
 
-- **JSON Input:** Paste your Kysely JSON output to see the formatted SQL.
-- **SQL Highlighting:** Syntax highlighting for easy readability.
-- **Clipboard Copy:** Easily copy the formatted SQL to your clipboard.
-- **Error Handling:** Displays helpful error messages for invalid JSON inputs.
+Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
 
-## Technologies Used
+For example if there is an image subfolder under your extension project workspace:
 
-- **React & Next.js:** For building the user interface.
-- **Tailwind CSS:** For styling the application.
-- **JSON5:** To parse JSON input with comments and relaxed syntax.
-- **sql-formatter:** For SQL formatting.
-- **Shadcn & Radix UI Components:** For consistent and accessible UI elements.
+\!\[feature X\]\(images/feature-x.png\)
 
-## Installation
+> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
 
-1. Clone the repository:
+## Requirements
 
-   ```bash
-   git clone https://github.com/your-username/formatkyselyquery-ui.git
-   ```
+If you have any requirements or dependencies, add a section describing those and how to install and configure them.
 
-2. Navigate to the project directory:
+## Extension Settings
 
-   ```bash
-   cd formatkyselyquery-ui
-   ```
+Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
 
-3. Install dependencies:
+For example:
 
-   ```bash
-   npm install
-   ```
+This extension contributes the following settings:
 
-## Running the Application
+* `myExtension.enable`: Enable/disable this extension.
+* `myExtension.thing`: Set to `blah` to do something.
 
-To start the development server, run:
+## Known Issues
 
-```bash
-npm run dev
-```
+Calling out known issues can help limit users opening duplicate issues against your extension.
 
-The application will be accessible at [http://localhost:4567](http://localhost:4567).
+## Release Notes
 
-## Building for Production
+Users appreciate release notes as you update your extension.
 
-To build the application for production, run:
+### 1.0.0
 
-```bash
-npm run build
-```
+Initial release of ...
 
-To start the production server:
+### 1.0.1
 
-```bash
-npm start
-```
+Fixed issue #.
 
-## Usage
+### 1.1.0
 
-1. Paste the JSON output of your Kysely query into the left panel.
-2. The formatted SQL output will appear in the right panel.
-3. Use the "Copy SQL to Clipboard" button to copy the formatted query.
+Added features X, Y, and Z.
 
-## Dependencies
+---
 
-The project includes the following key dependencies:
+## Following extension guidelines
 
-- **`next`**: A React framework for building web applications.
-- **`json5`**: Allows flexible JSON parsing.
-- **`sql-formatter`**: A library for formatting SQL queries.
-- **`@shadcn/ui`**: A set of accessible UI components.
-- **`@radix-ui/react-*`**: Modular, unstyled components for React.
+Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
 
-## Development
+* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
 
-This project uses **TypeScript** and **ESLint** for development. To lint the code:
+## Working with Markdown
 
-```bash
-npm run lint
-```
+You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
 
-## Contributing
+* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
+* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
+* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
 
-Feel free to open issues or submit pull requests for improvements and features.
+## For more information
 
-## License
+* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
+* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
 
-This project is licensed under the MIT License.
+**Enjoy!**
