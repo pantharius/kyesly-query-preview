@@ -52,6 +52,8 @@ export function activate(context: vscode.ExtensionContext) {
           workspaceFolder,
           schemaPath,
           selectedExpression: selectedText,
+          documentPath: editor.document.uri.fsPath,
+          documentText: editor.document.getText(),
         });
 
         const formattedSql = formatSql(result.sql ?? "");

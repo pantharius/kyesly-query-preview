@@ -1,2 +1,19 @@
-/dist
-/node_modules
+# Build artifacts
+*.js
+*.js.map
+*.d.ts
+
+# Build output directories
+dist/
+out/
+node_modules/
+coverage/
+
+# Local config files
+.env
+.vscode/
+*.code-workspace
+
+# OS junk files
+.DS_Store
+Thumbs.db

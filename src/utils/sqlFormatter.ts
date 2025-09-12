@@ -1,7 +1,25 @@
 // Petit formatter SQL "maison" (fallback).
 // Tu pourras remplacer par 'sql-formatter' si tu l'ajoutes en dépendance.
+function toSnakeCase(id: string): string {
+  // Convert camelCase or PascalCase to snake_case without touching existing underscores
+  return id
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+    .toLowerCase();
+}
+
+function convertIdentifiersToSnakeCase(sql: string): string {
+  // Replace any double-quoted identifier with its snake_case version
+  // Example: "createdAt" -> "created_at"
+  return sql.replace(/"([^"]+)"/g, (_m, ident) => {
+    return '"' + toSnakeCase(ident) + '"';
+  });
+}
+
 export function formatSql(sql: string): string {
   if (!sql) return sql;
+  // First, normalize identifiers to snake_case for display purposes
+  let out = convertIdentifiersToSnakeCase(sql);
   // Simplissime: nouvelle ligne après certains mots-clés.
   const keywords = [
     "SELECT",
@@ -17,8 +35,6 @@ export function formatSql(sql: string): string {
     "INNER JOIN",
     "RIGHT JOIN",
   ];
-  let out = sql;
-
   for (const kw of keywords) {
     const re = new RegExp(`\\b${kw}\\b`, "gi");
     out = out.replace(re, `\n${kw}`);
