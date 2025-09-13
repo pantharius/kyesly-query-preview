@@ -10,7 +10,10 @@
     "Other"
   ],
   "activationEvents": [
-    "onDebug"
+    "onDebug",
+    "onCommand:kysely.previewSelection",
+    "onCommand:kysely.previewAtCursor",
+    "onView:kysely.compiledQueries"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -24,8 +27,57 @@
         "command": "kysely.previewAtCursor",
         "title": "Kysely: Preview SQL at Cursor",
         "category": "Kysely"
+      },
+      {
+        "command": "kysely.panel.copySql",
+        "title": "Copy SQL",
+        "category": "Kysely"
+      },
+      {
+        "command": "kysely.panel.copyParams",
+        "title": "Copy Params",
+        "category": "Kysely"
+      },
+      {
+        "command": "kysely.panel.copyMixed",
+        "title": "Copy Mixed",
+        "category": "Kysely"
       }
     ],
+    "views": {
+      "debug": [
+        {
+          "id": "kysely.compiledQueries",
+          "name": "Kysely SQL"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "kysely.panel.refresh",
+          "when": "view == kysely.compiledQueries",
+          "group": "navigation@0"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "kysely.panel.copySql",
+          "when": "view == kysely.compiledQueries && viewItem == kyselyQuery",
+          "group": "inline@0"
+        },
+        {
+          "command": "kysely.panel.copyParams",
+          "when": "view == kysely.compiledQueries && viewItem == kyselyQuery",
+          "group": "inline@1"
+        },
+        {
+          "command": "kysely.panel.copyMixed",
+          "when": "view == kysely.compiledQueries && viewItem == kyselyQuery",
+          "group": "inline@2"
+        }
+      ]
+    },
     "configuration": {
       "title": "Kysely Preview",
       "properties": {

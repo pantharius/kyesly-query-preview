@@ -279,7 +279,7 @@ export async function compileSelectedQuery(
         }
       } else {
         const errTxt = Buffer.concat(stderr).toString("utf8") || "Erreur inconnue";
-        reject(new Error(errTxt));
+        reject(new Error(friendlyMessage(errTxt)));
       }
     });
   });
@@ -337,4 +337,22 @@ function formatSqlLiteral(v: string | number | boolean): string {
   // Escape single quotes by doubling them for SQL literal
   const escaped = v.replace(/'/g, "''");
   return `'${escaped}'`;
+}
+
+function friendlyMessage(raw: string): string {
+  const text = String(raw || '').trim();
+  const firstLine = text.split(/\r?\n/)[0] || text;
+  if (/compile\s*is\s*not\s*a\s*function/i.test(text)) {
+    return 'La sélection ne correspond pas à un builder Kysely compilable (.compile()). Sélectionne une requête complète.';
+  }
+  if (/La sélection ne retourne pas un objet compilé/i.test(text)) {
+    return 'La sélection ne retourne pas un objet compilé. Ajoute .compile() ou sélectionne la requête complète.';
+  }
+  if (/SyntaxError|Unexpected\s+token/i.test(text)) {
+    return 'Sélection invalide ou incomplète. Assure-toi que la sélection est une expression Kysely valide.';
+  }
+  if (/Timeout/i.test(text)) {
+    return 'Temps dépassé lors de la compilation. Réessaie avec une sélection plus petite.';
+  }
+  return `Échec de la compilation Kysely: ${firstLine}`;
 }

@@ -5,6 +5,7 @@ import { formatSql } from "./utils/sqlFormatter";
 import { showSideBySide } from "./utils/showSideBySide";
 // Phase 2 (stub)
 import { registerDebugHoverFeature } from "./features/debugHover";
+import { registerDebugPanelFeature } from "./features/debugPanel";
 
 export function activate(context: vscode.ExtensionContext) {
   // Commande principale: prévisualiser la sélection Kysely
@@ -105,8 +106,9 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  // Phase 2 (debug hover) — registre mais désactivé par défaut
-  registerDebugHoverFeature(context, { enabled: false });
+  // Debug features
+  registerDebugHoverFeature(context, { enabled: true });
+  registerDebugPanelFeature(context);
 
   context.subscriptions.push(previewSelectionCmd, previewAtCursorCmd);
 }
