@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { formatSql } from "../utils/sqlFormatter";
+import { formatSqlPretty, formatSqlWithParams } from "../utils/sqlDebugFormatter";
 import { showSideBySide } from "../utils/showSideBySide";
+import { decodeDAPString, parseCompiledEvalOutput } from "../utils/debugEvalPayload";
 
 /**
  * Debug hover provider that, during an active Node debug session, evaluates
@@ -48,7 +49,11 @@ export function registerDebugHoverFeature(
         `    if (!v || typeof v.compile !== 'function') return '__NO_COMPILE__';\n` +
         `    const res = v.compile();\n` +
         `    const payload = JSON.stringify({ sql: res?.sql, parameters: res?.parameters });\n` +
-        `    return '__KYS__' + encodeURIComponent(payload);\n` +
+        `    const g = (typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this)));\n` +
+        `    g.__KYS_STORE__ = g.__KYS_STORE__ || Object.create(null);\n` +
+        `    const key = 'k' + Math.random().toString(36).slice(2);\n` +
+        `    g.__KYS_STORE__[key] = payload;\n` +
+        `    return '__KYSID__' + key + '|' + String(payload.length);\n` +
         `  } catch (e) {\n` +
         `    const msg = (e && (e.message || String(e))) || 'unknown error';\n` +
         `    return '__ERROR__' + msg;\n` +
@@ -62,44 +67,62 @@ export function registerDebugHoverFeature(
           context: "watch",
         });
 
-        let resultText: string = decodeDAPString(response?.result);
-        if (!resultText) return undefined;
-
-        if (resultText.startsWith("__NO_COMPILE__")) {
-          // Not a query builder — skip silently
-          return undefined;
-        }
-        if (resultText.startsWith("__ERROR__")) {
-          const msg = resultText.replace(/^__ERROR__/, "");
-          vscode.window.showErrorMessage(`Kysely debug preview: ${msg}`);
-          return new vscode.Hover(
-            new vscode.MarkdownString(
-              `Kysely debug preview error: ${escapeMarkdown(msg)}`
-            )
-          );
-        }
-
-        // Attempt to parse JSON from the runtime
-        let parsed: { sql?: string; parameters?: any } | null = null;
-        try {
-          if (resultText.startsWith('__KYS__')) {
-            const enc = resultText.slice(7);
-            const json = decodeURIComponent(enc);
-            parsed = JSON.parse(json);
-          } else {
-            resultText = decodeDAPString(resultText);
-            parsed = JSON.parse(resultText);
+        const pre = parseCompiledEvalOutput(response?.result);
+        let compiled: { sql?: string; parameters?: any } | null = null;
+        if (pre.ok) {
+          compiled = pre.value;
+        } else if (pre.reason === 'large') {
+          // Fetch chunks when payload is large
+          const { key, length } = pre;
+          const chunkSize = 64;
+          let acc = '';
+          for (let i = 0; i < length; i += chunkSize) {
+            const end = Math.min(i + chunkSize, length);
+            const chunkExpr = `(() => {\n` +
+              `  try {\n` +
+              `    const g = (typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this)));\n` +
+              `    const s = g.__KYS_STORE__ && g.__KYS_STORE__[${JSON.stringify(key)}];\n` +
+              `    if (!s) return '__ERROR__missing';\n` +
+              `    return s.slice(${i}, ${end});\n` +
+              `  } catch (e) { return '__ERROR__' + (e && (e.message || String(e)) || 'error'); }\n` +
+              `})()`;
+            const cres: any = await session.customRequest('evaluate', {
+              expression: chunkExpr,
+              frameId: frame?.frameId ?? frame?.id,
+              context: 'watch',
+            });
+            const val = decodeDAPString(cres?.result);
+            if (val?.startsWith?.('__ERROR__')) {
+              vscode.window.showErrorMessage(`Kysely debug preview: ${val.replace(/^__ERROR__/, '')}`);
+              return undefined;
+            }
+            acc += val || '';
           }
-        } catch {
-          parsed = null;
+          try {
+            compiled = JSON.parse(acc);
+            // Cleanup stored payload
+            try {
+              await session.customRequest('evaluate', {
+                expression:
+                  `(() => { try { const g=(typeof globalThis!=='undefined'?globalThis:(typeof window!=='undefined'?window:(typeof global!=='undefined'?global:this))); if (g.__KYS_STORE__) delete g.__KYS_STORE__[${JSON.stringify(key)}]; } catch {} return 1; })()`,
+                frameId: frame?.frameId ?? frame?.id,
+                context: 'watch',
+              });
+            } catch {}
+          } catch {
+            compiled = null;
+          }
+        } else {
+          if (pre.reason === 'no_compile') return undefined; // Not a Kysely query
+          const msg = pre.reason === 'invalid_json' ? 'Invalid JSON input' : pre.message ?? 'Unknown error';
+          vscode.window.showErrorMessage(`Kysely debug preview: ${msg}`);
+          return new vscode.Hover(new vscode.MarkdownString(`Kysely debug preview error: ${escapeMarkdown(msg)}`));
         }
 
-        if (!parsed || typeof parsed.sql !== "string") {
-          return undefined;
-        }
-
-        const formattedSql = formatSql(parsed.sql);
-        const paramsJson = JSON.stringify(parsed.parameters ?? {}, null, 2);
+        if (!compiled) return undefined;
+        const replaced = formatSqlWithParams({ sql: compiled.sql ?? '', parameters: compiled.parameters ?? [] });
+        const formattedSql = formatSqlPretty(replaced);
+        const paramsJson = JSON.stringify(compiled.parameters ?? {}, null, 2);
 
         // Open side-by-side preview. Errors are ignored silently.
         showSideBySide(
@@ -107,14 +130,12 @@ export function registerDebugHoverFeature(
           { content: paramsJson, language: "json", title: "Kysely Params (debug)" }
         ).catch(() => {});
 
-        // Simple message in hover (copy actions are available in the Debug panel)
         const md = new vscode.MarkdownString(
           "Kysely debug preview opened (see 'Kysely SQL' panel to copy)."
         );
         md.isTrusted = true;
         return new vscode.Hover(md, range);
       } catch (err: any) {
-        // Do not spam errors — show once per hover
         const msg = err?.message ?? String(err ?? "Unknown error");
         vscode.window.showErrorMessage(`Kysely debug hover failed: ${msg}`);
         return undefined;
@@ -129,19 +150,4 @@ function escapeMarkdown(s: string): string {
   return s.replace(/[\\`*_{}\[\]()#+\-.!]/g, "\\$&");
 }
 
-function decodeDAPString(out: any): string {
-  let s = String(out ?? "");
-  for (let i = 0; i < 5; i++) {
-    const t = s.trim();
-    const first = t[0];
-    const last = t[t.length - 1];
-    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
-      try {
-        const parsed = JSON.parse(t);
-        if (typeof parsed === 'string') { s = parsed; continue; }
-      } catch {}
-    }
-    break;
-  }
-  return s;
-}
+// decodeDAPString moved to utils/debugEvalPayload

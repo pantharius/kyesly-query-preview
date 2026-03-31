@@ -40,7 +40,12 @@
       },
       {
         "command": "kysely.panel.copyMixed",
-        "title": "Copy Mixed",
+        "title": "Copy Formatted SQL",
+        "category": "Kysely"
+      },
+      {
+        "command": "kysely.panel.copyCompiledJson",
+        "title": "Copy Compiled JSON",
         "category": "Kysely"
       }
     ],
@@ -75,6 +80,11 @@
           "command": "kysely.panel.copyMixed",
           "when": "view == kysely.compiledQueries && viewItem == kyselyQuery",
           "group": "inline@2"
+        },
+        {
+          "command": "kysely.panel.copyCompiledJson",
+          "when": "view == kysely.compiledQueries && viewItem == kyselyQuery",
+          "group": "inline@3"
         }
       ]
     },

@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { findKyselySchemaPath } from "./services/schemaLoader";
 import { compileSelectedQuery } from "./services/selectionEvaluator";
-import { formatSql } from "./utils/sqlFormatter";
+import { formatSqlPretty, formatSqlWithParams } from "./utils/sqlDebugFormatter";
 import { showSideBySide } from "./utils/showSideBySide";
 // Phase 2 (stub)
 import { registerDebugHoverFeature } from "./features/debugHover";
@@ -57,7 +57,8 @@ export function activate(context: vscode.ExtensionContext) {
           documentText: editor.document.getText(),
         });
 
-        const formattedSql = formatSql(result.sql ?? "");
+        const replaced = formatSqlWithParams({ sql: result.sql ?? "", parameters: result.parameters ?? [] });
+        const formattedSql = formatSqlPretty(replaced);
         const paramsJson = JSON.stringify(result.parameters ?? [], null, 2);
 
         // Affiche deux éditeurs temporaires: SQL + JSON
